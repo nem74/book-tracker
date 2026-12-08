@@ -10,7 +10,10 @@ function bookFields(body = {}) {
 }
 
 async function createBook(req, res) {
-  res.status(201).json(await Book.create(bookFields(req.body)));
+  const book = await Book.create({ ...bookFields(req.body), ...res.locals.bookScope });
+  const result = book.toObject();
+  delete result.libraryId;
+  res.status(201).json(result);
 }
 
 function sendBook(res, book) {
@@ -20,33 +23,33 @@ function sendBook(res, book) {
 
 router.post(['/', '/author/:author', '/date/:date'], createBook);
 router.get('/', async (_req, res) => {
-  res.json(await Book.find().sort({ _id: -1 }));
+  res.json(await Book.find(res.locals.bookScope).sort({ _id: -1 }));
 });
 
 for (const [path, field] of [['status', 'status'], ['author', 'author'], ['date', 'Date'], ['title', 'title']]) {
   router.get(`/${path}/:value`, async (req, res) => {
-    res.json(await Book.find({ [field]: req.params.value }));
+    res.json(await Book.find({ ...res.locals.bookScope, [field]: req.params.value }));
   });
 }
 
 router.get('/:id', async (req, res) => {
-  sendBook(res, await Book.findById(req.params.id));
+  sendBook(res, await Book.findOne({ ...res.locals.bookScope, _id: req.params.id }));
 });
 
 router.put('/title/:title', async (req, res) => {
   sendBook(res, await Book.findOneAndUpdate(
-    { title: req.params.title }, bookFields(req.body), { new: true, runValidators: true },
+    { ...res.locals.bookScope, title: req.params.title }, bookFields(req.body), { new: true, runValidators: true },
   ));
 });
 
 router.put('/:id', async (req, res) => {
-  sendBook(res, await Book.findByIdAndUpdate(
-    req.params.id, bookFields(req.body), { new: true, runValidators: true },
+  sendBook(res, await Book.findOneAndUpdate(
+    { ...res.locals.bookScope, _id: req.params.id }, bookFields(req.body), { new: true, runValidators: true },
   ));
 });
 
 router.delete('/:id', async (req, res) => {
-  const book = await Book.findByIdAndDelete(req.params.id);
+  const book = await Book.findOneAndDelete({ ...res.locals.bookScope, _id: req.params.id });
   if (!book) return res.status(404).json({ message: 'Book not found.' });
   res.json({ message: 'Book deleted successfully.' });
 });

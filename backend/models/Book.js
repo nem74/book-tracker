@@ -1,6 +1,7 @@
 import mongoose from 'mongoose';
 
 const bookSchema = new mongoose.Schema({
+  libraryId: { type: String, index: true, select: false, immutable: true },
   title: { type: String, required: true, trim: true },
   author: { type: String, required: true, trim: true },
   Date: {
